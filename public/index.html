@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gym Name Generator</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Gym Name Generator</h1>
+
+      <form id="generator-form">
+        <div class="form-group">
+          <label for="instagram">Instagram Username*</label>
+          <input type="text" id="instagram" name="instagram" placeholder="Enter your Instagram username" required>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email*</label>
+          <input type="email" id="email" name="email" placeholder="Enter your email" required>
+        </div>
+
+        <div class="form-group">
+          <label for="gymType">Type of Gym*</label>
+          <select id="gymType" name="gymType" required>
+            <option value="" disabled selected>Select Gym Type</option>
+            <option value="General Fitness">General Fitness</option>
+            <option value="Boxing Gym">Boxing Gym</option>
+            <option value="Cheer Gym">Cheer Gym</option>
+            <option value="Yoga / Pilates Studio">Yoga / Pilates Studio</option>
+            <option value="CrossFit Box">CrossFit Box</option>
+            <option value="Boutique Studio">Boutique Studio</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="gymSize">Gym Size*</label>
+          <select id="gymSize" name="gymSize" required>
+            <option value="" disabled selected>Select Gym Size</option>
+            <option value="Small Studio">Small Studio</option>
+            <option value="Scalable Brand">Scalable Brand</option>
+            <option value="Multi-Location">Multi-Location</option>
+            <option value="Hybrid (In-Person + Online)">Hybrid (In-Person + Online)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="location">Location (City/Region)*</label>
+          <input type="text" id="location" name="location" placeholder="e.g. New York, Sydney">
+        </div>
+
+        <div class="form-group">
+          <label for="style">Preferred Style*</label>
+          <select id="style" name="style" required>
+            <option value="" disabled selected>Select Style</option>
+            <option value="Modern & Minimal">Modern & Minimal</option>
+            <option value="Bold & Aggressive">Bold & Aggressive</option>
+            <option value="Luxury / Premium">Luxury / Premium</option>
+            <option value="Funny Gym Names">Funny Gym Names</option>
+            <option value="Community-Driven">Community-Driven</option>
+          </select>
+        </div>
+
+        <button type="submit" id="generate-btn" class="generate-btn">
+          <span class="btn-text">Generate Gym Names</span>
+          <span class="btn-loader" hidden>Generating...</span>
+        </button>
+      </form>
+
+      <div id="results" class="results" hidden>
+        <div id="results-content"></div>
+        <button id="regenerate-btn" class="generate-btn secondary">
+          Regenerate Names
+        </button>
+      </div>
+
+      <div id="error" class="error-message" hidden></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
