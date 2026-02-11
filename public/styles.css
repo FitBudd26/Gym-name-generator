@@ -9,57 +9,63 @@ body {
   background: #f0f0f0;
   color: #333;
   min-height: 100vh;
-  line-height: 1.6;
+  line-height: 1.5;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 40px 20px;
+  padding: 32px 16px;
 }
 
 .container {
   width: 100%;
-  max-width: 520px;
+  max-width: 480px;
 }
 
 .card {
   background: #fff;
-  border-radius: 16px;
-  padding: 40px 36px;
+  border-radius: 14px;
+  padding: 32px 28px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 
 h1 {
-  font-size: 1.65rem;
+  font-size: 1.5rem;
   font-weight: 700;
   color: #222;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
-/* Form Groups */
+/* Form */
 .form-group {
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 
 .form-group label {
   display: block;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: #333;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
+}
+
+.hint {
+  color: #999;
+  font-weight: 400;
+  font-size: 0.8rem;
 }
 
 .form-group input,
 .form-group select {
   width: 100%;
-  padding: 13px 16px;
+  padding: 11px 14px;
   background: #fff;
   border: 1px solid #ddd;
-  border-radius: 10px;
+  border-radius: 8px;
   color: #333;
   font-family: inherit;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   outline: none;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s;
   appearance: none;
   -webkit-appearance: none;
 }
@@ -76,30 +82,63 @@ h1 {
 .form-group select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%23999' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 16px center;
-  padding-right: 40px;
+  background-position: right 14px center;
+  padding-right: 36px;
   cursor: pointer;
 }
 
-.form-group select option[value=""][disabled] {
-  color: #aaa;
+/* Chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 7px 14px;
+  border: 1px solid #ddd;
+  border-radius: 20px;
+  background: #fff;
+  color: #555;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.chip:hover {
+  border-color: #bbb;
+  color: #333;
+}
+
+.chip.selected {
+  background: #222;
+  color: #fff;
+  border-color: #222;
+}
+
+.chip.disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 /* Generate Button */
 .generate-btn {
   display: block;
   width: 100%;
-  padding: 15px;
-  margin-top: 8px;
+  padding: 13px;
+  margin-top: 6px;
   background: #e8785a;
   color: #fff;
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   font-family: inherit;
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background 0.2s;
 }
 
 .generate-btn:hover {
@@ -107,7 +146,7 @@ h1 {
 }
 
 .generate-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -115,83 +154,165 @@ h1 {
   background: #fff;
   border: 1px solid #e8785a;
   color: #e8785a;
-  margin-top: 20px;
+  margin-top: 16px;
+  font-size: 0.85rem;
+  padding: 11px;
 }
 
 .generate-btn.secondary:hover {
   background: #fdf5f3;
 }
 
+/* Email Gate */
+.email-gate {
+  text-align: center;
+  padding: 20px 0 0;
+}
+
+.gate-text {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 12px;
+}
+
+.email-gate input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+  margin-bottom: 10px;
+  transition: border-color 0.2s;
+}
+
+.email-gate input:focus {
+  border-color: #999;
+}
+
 /* Results */
 .results {
-  margin-top: 32px;
-  padding-top: 28px;
-  border-top: 1px solid #eee;
+  padding-top: 20px;
 }
 
-#results-content {
-  line-height: 1.8;
-  font-size: 0.93rem;
-}
-
-#results-content .section-title {
+.results-header {
   font-size: 0.95rem;
   font-weight: 700;
   color: #222;
-  margin-top: 24px;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
-#results-content .section-title:first-child {
-  margin-top: 0;
+.names-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
-#results-content .name-item {
+.names-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: 8px 0;
-  border-bottom: 1px solid #f5f5f5;
-  font-size: 0.95rem;
+  border-bottom: 1px solid #f3f3f3;
+  font-size: 0.9rem;
   font-weight: 500;
   color: #333;
 }
 
-#results-content .name-item:last-of-type {
+.names-list li:last-child {
   border-bottom: none;
 }
 
-#results-content .name-number {
+.name-text {
+  flex: 1;
+}
+
+.name-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.name-actions button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  font-size: 0.85rem;
+  color: #999;
+  transition: color 0.15s;
+  line-height: 1;
+}
+
+.name-actions button:hover {
   color: #e8785a;
-  font-weight: 700;
-  margin-right: 6px;
 }
 
-#results-content .section-body {
-  color: #666;
-  font-size: 0.88rem;
-  line-height: 1.7;
+.name-actions button.saved {
+  color: #e8785a;
 }
 
-/* Error Message */
+.copied-toast {
+  color: #e8785a;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+/* Branding Insight */
+.branding-insight {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+  font-size: 0.82rem;
+  color: #777;
+  line-height: 1.6;
+}
+
+.branding-insight strong {
+  color: #555;
+  font-weight: 600;
+}
+
+/* Results Actions */
+.results-actions {
+  margin-top: 8px;
+}
+
+/* Error */
 .error-message {
-  margin-top: 16px;
-  padding: 12px 16px;
+  margin-top: 14px;
+  padding: 10px 14px;
   background: #fef2f2;
   border: 1px solid #fecaca;
-  border-radius: 10px;
+  border-radius: 8px;
   color: #dc2626;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
 }
 
 /* Responsive */
-@media (max-width: 520px) {
+@media (max-width: 480px) {
   body {
-    padding: 20px 12px;
+    padding: 16px 10px;
   }
 
   .card {
-    padding: 28px 22px;
+    padding: 24px 20px;
   }
 
   h1 {
-    font-size: 1.4rem;
+    font-size: 1.3rem;
+    margin-bottom: 20px;
+  }
+
+  .chip {
+    font-size: 0.74rem;
+    padding: 6px 11px;
+  }
+
+  .names-list li {
+    padding: 6px 0;
+    font-size: 0.85rem;
   }
 }

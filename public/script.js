@@ -2,26 +2,62 @@ const form = document.getElementById('generator-form');
 const generateBtn = document.getElementById('generate-btn');
 const btnText = generateBtn.querySelector('.btn-text');
 const btnLoader = generateBtn.querySelector('.btn-loader');
+const emailGate = document.getElementById('email-gate');
+const gateEmail = document.getElementById('gate-email');
+const gateSubmit = document.getElementById('gate-submit');
 const resultsDiv = document.getElementById('results');
-const resultsContent = document.getElementById('results-content');
-const errorDiv = document.getElementById('error');
+const namesList = document.getElementById('names-list');
+const brandingInsight = document.getElementById('branding-insight');
 const regenerateBtn = document.getElementById('regenerate-btn');
+const errorDiv = document.getElementById('error');
 
-regenerateBtn.addEventListener('click', () => {
-  form.dispatchEvent(new Event('submit'));
+let pendingResult = null;
+let capturedEmail = '';
+const selectedVibes = new Set();
+const MAX_VIBES = 2;
+
+// Chip selection logic
+document.querySelectorAll('#vibe-chips .chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const value = chip.dataset.value;
+
+    if (chip.classList.contains('selected')) {
+      chip.classList.remove('selected');
+      selectedVibes.delete(value);
+    } else if (selectedVibes.size < MAX_VIBES) {
+      chip.classList.add('selected');
+      selectedVibes.add(value);
+    }
+
+    // Disable unselected chips when max reached
+    document.querySelectorAll('#vibe-chips .chip').forEach(c => {
+      if (!c.classList.contains('selected')) {
+        c.classList.toggle('disabled', selectedVibes.size >= MAX_VIBES);
+      }
+    });
+  });
 });
 
+// Form submit -> generate names -> show email gate
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
+  hideError();
 
   const gymType = document.getElementById('gymType').value;
-  const gymSize = document.getElementById('gymSize').value;
   const location = document.getElementById('location').value.trim();
-  const style = document.getElementById('style').value;
+
+  if (!gymType) {
+    showError('Please select a gym type.');
+    return;
+  }
+  if (selectedVibes.size === 0) {
+    showError('Please select at least one brand vibe.');
+    return;
+  }
 
   setLoading(true);
-  hideError();
   resultsDiv.hidden = true;
+  emailGate.hidden = true;
 
   try {
     const res = await fetch('/api/generate', {
@@ -29,20 +65,23 @@ form.addEventListener('submit', async (e) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         gymType,
-        brandStyles: [style],
-        targetAudience: 'General Adults',
+        brandVibes: Array.from(selectedVibes),
         location,
-        businessVision: gymSize,
+        email: capturedEmail,
       }),
     });
 
     const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
 
-    if (!res.ok) {
-      throw new Error(data.error || 'Something went wrong.');
+    pendingResult = data.result;
+
+    if (capturedEmail) {
+      showResults(pendingResult);
+    } else {
+      form.hidden = true;
+      emailGate.hidden = false;
     }
-
-    displayResults(data.result);
   } catch (err) {
     showError(err.message);
   } finally {
@@ -50,52 +89,115 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
-function displayResults(text) {
-  resultsContent.innerHTML = formatResponse(text);
+// Email gate submit
+gateSubmit.addEventListener('click', () => {
+  const email = gateEmail.value.trim();
+  if (!email || !email.includes('@')) {
+    gateEmail.style.borderColor = '#dc2626';
+    return;
+  }
+  capturedEmail = email;
+  emailGate.hidden = true;
+
+  // Save email to server
+  fetch('/api/save-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: capturedEmail }),
+  }).catch(() => {});
+
+  showResults(pendingResult);
+});
+
+gateEmail.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    gateSubmit.click();
+  }
+});
+
+// Regenerate
+regenerateBtn.addEventListener('click', () => {
+  resultsDiv.hidden = true;
+  form.hidden = false;
+  form.dispatchEvent(new Event('submit'));
+});
+
+function showResults(text) {
+  const { names, insight } = parseResult(text);
+
+  namesList.innerHTML = '';
+  names.forEach(name => {
+    const li = document.createElement('li');
+    li.innerHTML =
+      '<span class="name-text">' + escapeHtml(name) + '</span>' +
+      '<span class="name-actions">' +
+        '<button class="copy-btn" title="Copy">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>' +
+        '</button>' +
+        '<button class="save-btn" title="Save">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>' +
+        '</button>' +
+      '</span>';
+
+    // Copy handler
+    li.querySelector('.copy-btn').addEventListener('click', function() {
+      navigator.clipboard.writeText(name);
+      const actions = this.parentElement;
+      const toast = document.createElement('span');
+      toast.className = 'copied-toast';
+      toast.textContent = 'Copied!';
+      actions.appendChild(toast);
+      setTimeout(() => toast.remove(), 1200);
+    });
+
+    // Save/heart handler
+    li.querySelector('.save-btn').addEventListener('click', function() {
+      this.classList.toggle('saved');
+    });
+
+    namesList.appendChild(li);
+  });
+
+  brandingInsight.innerHTML = insight
+    ? '<strong>Branding Direction:</strong> ' + escapeHtml(insight)
+    : '';
+
+  form.hidden = true;
   resultsDiv.hidden = false;
-  resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function formatResponse(text) {
+function parseResult(text) {
   const lines = text.split('\n');
-  let html = '';
+  const names = [];
+  let insight = '';
   let inNames = false;
+  let inInsight = false;
 
   for (const line of lines) {
     const trimmed = line.trim();
 
-    if (trimmed.includes('Gym Name Ideas')) {
-      html += '<div class="section-title">Gym Name Ideas</div>';
-      inNames = true;
-      continue;
-    }
-
-    if (trimmed.includes('Branding Insight')) {
-      inNames = false;
-      html += '<div class="section-title">Branding Insight</div>';
-      continue;
-    }
-
-    if (trimmed.includes('Handle Tip')) {
-      inNames = false;
-      html += '<div class="section-title">Handle Tip</div>';
-      continue;
-    }
+    if (trimmed.includes('Gym Name Ideas')) { inNames = true; inInsight = false; continue; }
+    if (trimmed.includes('Branding Insight') || trimmed.includes('Branding Direction')) { inNames = false; inInsight = true; continue; }
+    if (trimmed.includes('Handle Tip')) { inInsight = false; continue; }
 
     if (inNames && /^\d+[\.\)]/.test(trimmed)) {
-      const match = trimmed.match(/^(\d+[\.\)])\s*(.+)/);
-      if (match) {
-        html += '<div class="name-item"><span class="name-number">' + match[1] + '</span>' + match[2] + '</div>';
-        continue;
-      }
+      const match = trimmed.match(/^\d+[\.\)]\s*(.+)/);
+      if (match) names.push(match[1]);
     }
 
-    if (trimmed) {
-      html += '<div class="section-body">' + trimmed + '</div>';
+    if (inInsight && trimmed) {
+      insight += (insight ? ' ' : '') + trimmed;
     }
   }
 
-  return html;
+  return { names, insight };
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
 }
 
 function setLoading(loading) {

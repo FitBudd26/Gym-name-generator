@@ -1,10 +1,58 @@
 import json
+import os
 import random
+import urllib.request
+import urllib.error
 from pathlib import Path
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
+# Load .env.local
+env_path = Path(__file__).parent / ".env.local"
+if env_path.exists():
+    for line in env_path.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip())
+
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
+SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")
+
 PORT = 3000
 PUBLIC_DIR = Path(__file__).parent / "public"
+
+
+def supabase_insert(table, data):
+    if not SUPABASE_URL or not SUPABASE_ANON_KEY:
+        print(f"[warn] Supabase not configured, skipping {table} insert")
+        return
+    payload = json.dumps(data).encode("utf-8")
+    req = urllib.request.Request(
+        f"{SUPABASE_URL}/rest/v1/{table}",
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": f"Bearer {SUPABASE_ANON_KEY}",
+            "Prefer": "return=minimal",
+        },
+        method="POST",
+    )
+    try:
+        urllib.request.urlopen(req)
+        print(f"[server] Saved to {table}")
+    except urllib.error.URLError as e:
+        print(f"[warn] Failed to save to {table}: {e}")
+
+
+def save_lead(email, gym_type, brand_vibes, location):
+    supabase_insert("leads", {
+        "email": email,
+        "gym_type": gym_type,
+        "preferred_style": ", ".join(brand_vibes) if brand_vibes else "",
+        "location": location,
+    })
+
 
 # ─── CURATED WORD BANKS ───────────────────────────────────────────────
 
@@ -18,7 +66,7 @@ MINIMAL_BRANDABLE = [
 BOLD_WORDS = [
     "Forge", "Summit", "Grind", "Reign", "Titan", "Surge", "Blitz",
     "Rampage", "Fury", "Atlas", "Havoc", "Ironside", "Valor", "Savage",
-    "Apex", "Brute", "Torque", "Warpath", "Colossus", "Grit",
+    "Brute", "Torque", "Warpath", "Colossus", "Grit",
     "Revolt", "Mayhem", "Venom", "Thunder", "Clash",
 ]
 
@@ -36,33 +84,47 @@ CHEER_WORDS = [
     "Cascade",
 ]
 
-YOGA_WORDS = [
-    "Stillness", "Flow", "Breath", "Root", "Balance", "Bloom",
-    "Sage", "Lotus", "Calm", "Align", "Solace", "Ember", "Dawn",
-    "Drift", "Grace", "Noor", "Sana", "Aura", "Serene", "Mantra",
+WOMEN_WORDS = [
+    "Glow", "Luna", "Femme", "Barre", "Bloom", "Grace", "Athena",
+    "Sculpt", "Aura", "Ember", "Fierce", "Venus", "Soleil", "Vita",
+    "Blush", "Pearl", "Ivy", "Muse", "Lumina", "Dahlia",
+]
+
+ONLINE_WORDS = [
+    "Pixel", "Stream", "Cloud", "Signal", "Pulse", "Upload", "Sync",
+    "Loop", "Grid", "Core", "Link", "Stack", "Dash", "Edge", "Wire",
+    "Beam", "Node", "Shift", "Wave", "Bolt",
 ]
 
 LUXURY_WORDS = [
     "Maison", "Atelier", "Noir", "Blanc", "Meridian", "Riviera",
     "Sovereign", "Prestige", "Elysian", "Crest", "Sterling", "Vault",
-    "Opus", "Haven", "Parlour", "Guild", "Estate", "Élan", "Lustre",
-    "Echelon",
+    "Opus", "Haven", "Parlour", "Guild", "Estate", "Lustre", "Echelon",
 ]
 
 FUNNY_WORDS = [
     "Leg Day", "No Excuses", "Sore Tomorrow", "Gym & Tonic",
     "Curl Power", "Rep Happens", "Gains Factory", "Sweat Equity",
     "Flex Appeal", "Reps & Rec", "The Pump Room", "Iron Therapy",
-    "Swole Mates", "Bench Press Club", "Heavy Petting Zoo",
-    "Cardio Confessional", "The Daily Grind", "Abs of Steel",
-    "Muscle Memory", "Fit Happens",
+    "Swole Mates", "The Daily Grind", "Muscle Memory", "Fit Happens",
 ]
 
 COMMUNITY_WORDS = [
     "Collective", "Pack", "Tribe", "Circle", "Crew", "Hub",
     "Union", "Base", "Camp", "Squad", "House", "Grounds",
     "Quarter", "Lodge", "Commons", "Den", "Outpost", "Anchor",
-    "Roots", "Block",
+]
+
+YOUTH_WORDS = [
+    "Hype", "Blaze", "Rush", "Volt", "Neon", "Turbo", "Riot",
+    "Flash", "Boom", "Zone", "Kick", "Fire", "Storm", "Buzz",
+    "Snap", "Pop", "Dash", "Strike", "Nitro", "Frenzy",
+]
+
+ELITE_WORDS = [
+    "Apex", "Pinnacle", "Prime", "Summit", "Catalyst", "Zenith",
+    "Vanguard", "Precision", "Caliber", "Paramount", "Edge",
+    "Threshold", "Protocol", "Standard", "Benchmark",
 ]
 
 MODIFIERS = [
@@ -76,105 +138,120 @@ PERFORMANCE_MODIFIERS = [
     "Strength", "Conditioning",
 ]
 
+# ─── GYM TYPE → WORD POOL MAPPING ─────────────────────────────────────
+
+GYM_TYPE_POOLS = {
+    "General Fitness": BOLD_WORDS,
+    "Boutique Studio": LUXURY_WORDS,
+    "Strength & Conditioning": BOLD_WORDS,
+    "Boxing Gym": BOXING_WORDS,
+    "Cheer Gym": CHEER_WORDS,
+    "Women-Only Gym": WOMEN_WORDS,
+    "Performance Training": ELITE_WORDS,
+    "Online Fitness Brand": ONLINE_WORDS,
+}
+
+# ─── VIBE → WORD POOL MAPPING ─────────────────────────────────────────
+
+VIBE_POOLS = {
+    "Modern & Minimal": MINIMAL_BRANDABLE,
+    "Bold & Hardcore": BOLD_WORDS,
+    "Luxury & Premium": LUXURY_WORDS,
+    "Fun & Playful": FUNNY_WORDS,
+    "Community-Driven": COMMUNITY_WORDS,
+    "Youthful & Energetic": YOUTH_WORDS,
+    "Elite Athlete Focus": ELITE_WORDS,
+    "Combat & Grit": BOXING_WORDS,
+}
+
 # ─── BRANDING INSIGHTS ────────────────────────────────────────────────
 
 INSIGHTS = {
-    "General Fitness": "These names balance approachability with aspiration, designed to appeal to a broad fitness audience while standing out in a crowded market.",
-    "Boxing Gym": "These names channel the raw energy, discipline, and legacy of combat sports — built to feel powerful when spoken and iconic on a marquee.",
-    "Cheer Gym": "These names capture the electric energy and team spirit of cheer athletics — vibrant, uplifting, and built for a community that thrives on momentum.",
-    "Yoga / Pilates Studio": "These names reflect mindfulness, balance, and intentional movement — designed to feel calm yet compelling, inviting both beginners and devoted practitioners.",
-    "CrossFit Box": "These names lean into the intensity and camaraderie that define functional fitness — bold enough for competition day, grounded enough for daily training.",
-    "Boutique Studio": "These names feel curated and distinctive, matching the premium, specialized experience of a boutique fitness concept.",
+    "General Fitness": "Names that balance approachability with aspiration, designed to stand out in a crowded market.",
+    "Boutique Studio": "Curated and distinctive names matching a premium, specialized fitness experience.",
+    "Strength & Conditioning": "Names that convey raw power and serious training for performance-driven athletes.",
+    "Boxing Gym": "Names channeling the raw energy, discipline, and legacy of combat sports.",
+    "Cheer Gym": "Names capturing electric energy and team spirit — vibrant, uplifting, and built for momentum.",
+    "Women-Only Gym": "Names reflecting empowerment, elegance, and strength — inviting and bold.",
+    "Performance Training": "Names signaling elite-level commitment and measurable results.",
+    "Online Fitness Brand": "Names that translate seamlessly to digital platforms and social media handles.",
 }
 
-STYLE_INSIGHTS = {
-    "Modern & Minimal": "The minimal naming approach creates instant brand recognition and works seamlessly across digital platforms.",
-    "Bold & Aggressive": "Bold naming choices command attention and attract driven individuals looking for serious training environments.",
-    "Luxury / Premium": "Refined vocabulary signals exclusivity and attracts clients seeking a premium fitness experience.",
-    "Funny Gym Names": "Clever humor makes the brand instantly memorable and shareable, lowering the barrier to entry for newcomers.",
-    "Community-Driven": "Community-focused naming builds belonging from the first impression, signaling that this is more than just a gym.",
+VIBE_INSIGHTS = {
+    "Modern & Minimal": "Minimal naming creates instant brand recognition across digital platforms.",
+    "Bold & Hardcore": "Bold choices command attention and attract driven individuals.",
+    "Luxury & Premium": "Refined vocabulary signals exclusivity and premium positioning.",
+    "Fun & Playful": "Clever humor makes the brand instantly memorable and shareable.",
+    "Community-Driven": "Community-focused naming builds belonging from the first impression.",
+    "Youthful & Energetic": "High-energy naming resonates with younger, trend-forward audiences.",
+    "Elite Athlete Focus": "Performance-coded naming attracts serious competitors and goal-driven clients.",
+    "Combat & Grit": "Fight-inspired vocabulary conveys toughness, discipline, and resilience.",
 }
 
 
-def generate_names(gym_type, brand_styles, target_audience, location, business_vision):
+def generate_names(gym_type, brand_vibes, location):
     names = []
     used = set()
 
     def add_name(name):
-        if name not in used and len(names) < 14:
+        if name not in used and len(names) < 12:
             used.add(name)
             names.append(name)
 
-    # Always include 2-3 minimal brandable names
+    # 2-3 minimal brandable names
     pool = list(MINIMAL_BRANDABLE)
     random.shuffle(pool)
-    for word in pool[:3]:
+    for word in pool[:2]:
         add_name(word)
 
     # Gym-type specific names
-    if gym_type == "Boxing Gym":
-        type_pool = list(BOXING_WORDS)
-    elif gym_type == "Cheer Gym":
-        type_pool = list(CHEER_WORDS)
-    elif gym_type == "Yoga / Pilates Studio":
-        type_pool = list(YOGA_WORDS)
-    else:
-        type_pool = list(BOLD_WORDS)
-
+    type_pool = list(GYM_TYPE_POOLS.get(gym_type, BOLD_WORDS))
     random.shuffle(type_pool)
 
-    # Add 2 standalone type words
     for word in type_pool[:2]:
         add_name(word)
 
-    # Add 2 type + modifier combos
+    # Type + modifier combos
     mods = list(MODIFIERS)
     random.shuffle(mods)
     for i, word in enumerate(type_pool[2:4]):
         add_name(f"{word} {mods[i % len(mods)]}")
 
-    # Style-specific names
-    for style in brand_styles:
-        if style == "Bold & Aggressive":
-            bold_pool = list(BOLD_WORDS)
-            random.shuffle(bold_pool)
-            for word in bold_pool[:2]:
-                add_name(word)
-            perf = list(PERFORMANCE_MODIFIERS)
-            random.shuffle(perf)
-            add_name(f"{bold_pool[2]} {perf[0]}")
+    # Vibe-specific names
+    for vibe in brand_vibes:
+        vibe_pool = list(VIBE_POOLS.get(vibe, BOLD_WORDS))
+        random.shuffle(vibe_pool)
 
-        elif style == "Luxury / Premium":
-            lux_pool = list(LUXURY_WORDS)
-            random.shuffle(lux_pool)
-            for word in lux_pool[:2]:
+        if vibe in ("Fun & Playful",):
+            for word in vibe_pool[:2]:
                 add_name(word)
-            minimal = list(MINIMAL_BRANDABLE)
-            random.shuffle(minimal)
-            add_name(f"{minimal[0]} {lux_pool[2]}")
-
-        elif style == "Funny Gym Names":
-            funny_pool = list(FUNNY_WORDS)
-            random.shuffle(funny_pool)
-            for word in funny_pool[:3]:
-                add_name(word)
-
-        elif style == "Community-Driven":
-            comm_pool = list(COMMUNITY_WORDS)
-            random.shuffle(comm_pool)
+        elif vibe == "Community-Driven":
             type_words = list(type_pool)
             random.shuffle(type_words)
             for i in range(2):
-                add_name(f"{type_words[i]} {comm_pool[i]}")
+                add_name(f"{type_words[i]} {vibe_pool[i]}")
+        elif vibe in ("Luxury & Premium",):
+            for word in vibe_pool[:2]:
+                add_name(word)
+            add_name(f"{pool[2]} {vibe_pool[2]}")
+        elif vibe in ("Bold & Hardcore", "Combat & Grit"):
+            for word in vibe_pool[:2]:
+                add_name(word)
+            perf = list(PERFORMANCE_MODIFIERS)
+            random.shuffle(perf)
+            add_name(f"{vibe_pool[2]} {perf[0]}")
+        else:
+            for word in vibe_pool[:2]:
+                add_name(word)
 
-    # If location provided, add 1 location-flavored name
+    # Location-flavored name
     if location:
         loc_short = location.split(",")[0].strip()
         base = random.choice(type_pool[:5])
         add_name(f"{loc_short} {base}")
 
-    # Fill remaining to reach at least 10
-    all_extras = list(MINIMAL_BRANDABLE) + list(type_pool) + list(MODIFIERS)
+    # Fill to 10
+    all_extras = list(MINIMAL_BRANDABLE) + list(type_pool)
     random.shuffle(all_extras)
     extra_mods = list(MODIFIERS)
     random.shuffle(extra_mods)
@@ -182,33 +259,19 @@ def generate_names(gym_type, brand_styles, target_audience, location, business_v
     while len(names) < 10:
         candidate = all_extras[idx % len(all_extras)]
         mod = extra_mods[idx % len(extra_mods)]
-        combo = f"{candidate} {mod}"
         if random.random() > 0.5:
             add_name(candidate)
         else:
-            add_name(combo)
+            add_name(f"{candidate} {mod}")
         idx += 1
 
-    # Trim to 12 max
-    names = names[:12]
+    names = names[:10]
 
     # Build insight
     base_insight = INSIGHTS.get(gym_type, INSIGHTS["General Fitness"])
-    style_additions = []
-    for s in brand_styles:
-        if s in STYLE_INSIGHTS:
-            style_additions.append(STYLE_INSIGHTS[s])
-    extra_insight = f" {style_additions[0]}" if style_additions else ""
-
-    vision_note = ""
-    if business_vision == "Scalable Brand":
-        vision_note = " Each name is designed to scale nationally without geographic limitations."
-    elif business_vision == "Multi-Location":
-        vision_note = " These names work as umbrella brands across multiple locations."
-    elif business_vision == "Hybrid (In-Person + Online)":
-        vision_note = " These names translate well to both physical spaces and digital platforms."
-
-    insight = f"{base_insight}{extra_insight}{vision_note}"
+    vibe_additions = [VIBE_INSIGHTS[v] for v in brand_vibes if v in VIBE_INSIGHTS]
+    extra = f" {vibe_additions[0]}" if vibe_additions else ""
+    insight = f"{base_insight}{extra}"
 
     # Build output
     lines = ["Gym Name Ideas", ""]
@@ -218,10 +281,6 @@ def generate_names(gym_type, brand_styles, target_audience, location, business_v
     lines.append("Branding Insight")
     lines.append("")
     lines.append(insight)
-    lines.append("")
-    lines.append("Handle Tip")
-    lines.append("")
-    lines.append("Grab your favorite name as an Instagram handle and .com domain before someone else does — check availability now!")
 
     return "\n".join(lines)
 
@@ -235,6 +294,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path == "/api/generate":
             self.handle_generate()
+        elif self.path == "/api/save-email":
+            self.handle_save_email()
         else:
             self.send_error(404)
 
@@ -243,13 +304,24 @@ class Handler(SimpleHTTPRequestHandler):
         body = json.loads(self.rfile.read(content_length))
 
         gym_type = body.get("gymType", "General Fitness")
-        brand_styles = body.get("brandStyles", ["Modern & Minimal"])
-        target_audience = body.get("targetAudience", "")
+        brand_vibes = body.get("brandVibes", ["Modern & Minimal"])
         location = body.get("location", "")
-        business_vision = body.get("businessVision", "Small Studio")
+        email = body.get("email", "")
 
-        result = generate_names(gym_type, brand_styles, target_audience, location, business_vision)
+        # Save lead if email is provided
+        if email:
+            save_lead(email, gym_type, brand_vibes, location)
+
+        result = generate_names(gym_type, brand_vibes, location)
         self.send_json(200, {"result": result})
+
+    def handle_save_email(self):
+        content_length = int(self.headers.get("Content-Length", 0))
+        body = json.loads(self.rfile.read(content_length))
+        email = body.get("email", "")
+        if email:
+            supabase_insert("leads", {"email": email})
+        self.send_json(200, {"ok": True})
 
     def send_json(self, status, data):
         response = json.dumps(data).encode("utf-8")

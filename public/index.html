@@ -13,56 +13,40 @@
     <div class="card">
       <h1>Gym Name Generator</h1>
 
+      <!-- FORM -->
       <form id="generator-form">
-        <div class="form-group">
-          <label for="instagram">Instagram Username*</label>
-          <input type="text" id="instagram" name="instagram" placeholder="Enter your Instagram username" required>
-        </div>
-
-        <div class="form-group">
-          <label for="email">Email*</label>
-          <input type="email" id="email" name="email" placeholder="Enter your email" required>
-        </div>
-
         <div class="form-group">
           <label for="gymType">Type of Gym*</label>
           <select id="gymType" name="gymType" required>
             <option value="" disabled selected>Select Gym Type</option>
             <option value="General Fitness">General Fitness</option>
+            <option value="Boutique Studio">Boutique Studio</option>
+            <option value="Strength & Conditioning">Strength & Conditioning</option>
             <option value="Boxing Gym">Boxing Gym</option>
             <option value="Cheer Gym">Cheer Gym</option>
-            <option value="Yoga / Pilates Studio">Yoga / Pilates Studio</option>
-            <option value="CrossFit Box">CrossFit Box</option>
-            <option value="Boutique Studio">Boutique Studio</option>
+            <option value="Women-Only Gym">Women-Only Gym</option>
+            <option value="Performance Training">Performance Training</option>
+            <option value="Online Fitness Brand">Online Fitness Brand</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label for="gymSize">Gym Size*</label>
-          <select id="gymSize" name="gymSize" required>
-            <option value="" disabled selected>Select Gym Size</option>
-            <option value="Small Studio">Small Studio</option>
-            <option value="Scalable Brand">Scalable Brand</option>
-            <option value="Multi-Location">Multi-Location</option>
-            <option value="Hybrid (In-Person + Online)">Hybrid (In-Person + Online)</option>
-          </select>
+          <label>Brand Vibe* <span class="hint">(pick up to 2)</span></label>
+          <div id="vibe-chips" class="chips">
+            <button type="button" class="chip" data-value="Modern & Minimal">Modern & Minimal</button>
+            <button type="button" class="chip" data-value="Bold & Hardcore">Bold & Hardcore</button>
+            <button type="button" class="chip" data-value="Luxury & Premium">Luxury & Premium</button>
+            <button type="button" class="chip" data-value="Fun & Playful">Fun & Playful</button>
+            <button type="button" class="chip" data-value="Community-Driven">Community-Driven</button>
+            <button type="button" class="chip" data-value="Youthful & Energetic">Youthful & Energetic</button>
+            <button type="button" class="chip" data-value="Elite Athlete Focus">Elite Athlete Focus</button>
+            <button type="button" class="chip" data-value="Combat & Grit">Combat & Grit</button>
+          </div>
         </div>
 
         <div class="form-group">
-          <label for="location">Location (City/Region)*</label>
-          <input type="text" id="location" name="location" placeholder="e.g. New York, Sydney">
-        </div>
-
-        <div class="form-group">
-          <label for="style">Preferred Style*</label>
-          <select id="style" name="style" required>
-            <option value="" disabled selected>Select Style</option>
-            <option value="Modern & Minimal">Modern & Minimal</option>
-            <option value="Bold & Aggressive">Bold & Aggressive</option>
-            <option value="Luxury / Premium">Luxury / Premium</option>
-            <option value="Funny Gym Names">Funny Gym Names</option>
-            <option value="Community-Driven">Community-Driven</option>
-          </select>
+          <label for="location">City / Region <span class="hint">(optional)</span></label>
+          <input type="text" id="location" name="location" placeholder="e.g. Austin, NYC" maxlength="15">
         </div>
 
         <button type="submit" id="generate-btn" class="generate-btn">
@@ -71,11 +55,21 @@
         </button>
       </form>
 
+      <!-- EMAIL GATE -->
+      <div id="email-gate" class="email-gate" hidden>
+        <p class="gate-text">Enter your email to see your names</p>
+        <input type="email" id="gate-email" placeholder="you@email.com" required>
+        <button id="gate-submit" class="generate-btn">Show My Names</button>
+      </div>
+
+      <!-- RESULTS -->
       <div id="results" class="results" hidden>
-        <div id="results-content"></div>
-        <button id="regenerate-btn" class="generate-btn secondary">
-          Regenerate Names
-        </button>
+        <div class="results-header">Your Gym Name Ideas</div>
+        <ul id="names-list" class="names-list"></ul>
+        <div id="branding-insight" class="branding-insight"></div>
+        <div class="results-actions">
+          <button id="regenerate-btn" class="generate-btn secondary">Want 20 more ideas? Regenerate</button>
+        </div>
       </div>
 
       <div id="error" class="error-message" hidden></div>
